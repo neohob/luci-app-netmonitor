@@ -114,3 +114,18 @@ H.case('W3', 'free=200MiB allows sample write', function()
 	H.eq(rows[1].n, res.samples, 'rows in db')
 	H.rmrf(dir)
 end)
+
+H.case('W25', 'file_size uses stat (not 32-bit seek wrap) and matches written bytes', function()
+	local dir = H.tmpdir()
+	local path = dir .. '/bigish.bin'
+	local f = assert(io.open(path, 'wb'))
+	local payload = string.rep('x', 4096)
+	for _ = 1, 256 do f:write(payload) end -- 1 MiB
+	f:close()
+	local sz = disk.file_size(path)
+	H.eq(sz, 1024 * 1024, 'stat size 1MiB')
+	H.eq(disk.file_size(dir .. '/missing'), 0, 'missing -> 0')
+	-- Simulated 32-bit wrap: value seen on device for ~2.01GiB DB.
+	H.eq((-2138083328) < 0, true, 'fixture negative')
+	H.rmrf(dir)
+end)

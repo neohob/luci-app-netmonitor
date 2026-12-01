@@ -9,6 +9,7 @@ local topology = require 'netmonitor.topology'
 local detail = require 'netmonitor.detail'
 local asn = require 'netmonitor.asn'
 local service = require 'netmonitor.service'
+local sni = require 'netmonitor.sni'
 local json = require 'netmonitor.json'
 local rollup = require 'netmonitor.rollup'
 
@@ -30,11 +31,7 @@ local function have_db(env)
 end
 
 local function file_size(path)
-	local f = io.open(path, 'r')
-	if not f then return 0 end
-	local s = f:seek('end')
-	f:close()
-	return s or 0
+	return disk.file_size(path)
 end
 
 local function q(path, sql)
@@ -169,7 +166,8 @@ local function storage_stats(path)
 	local r = q(path, 'SELECT COUNT(*) AS n FROM traffic_samples;')[1] or {}
 	local n = tonumber(r.n) or 0
 	local size = file_size(path) + file_size(path .. '-wal') + file_size(path .. '-shm')
-	local bpr = (n > 1000) and size / n or M.DEFAULT_ROW_BYTES
+	if size < 0 then size = 0 end
+	local bpr = (n > 1000 and size > 0) and (size / n) or M.DEFAULT_ROW_BYTES
 	return { rows = n, db_bytes = size, row_bytes = bpr }
 end
 
@@ -225,8 +223,10 @@ function M.status(args, env)
 		for _, w in ipairs(out.warnings) do if w == dh.warning then dup = true end end
 		if not dup then out.warnings[#out.warnings + 1] = dh.warning end
 	end
-	out.sni = st.sni or { enabled = (tonumber(cfg.sni_enable) or 1) ~= 0,
-		available = false, mode = 'dns_only' }
+	-- When collector just restarted (--mark-stopped), state.json has no sni
+	-- block; probe tcpdump live instead of defaulting available=false (false
+	-- "未安装 tcpdump" banner during the first slow poll on a large DB).
+	out.sni = st.sni or sni.status(nil, cfg)
 	if out.sni.enabled and not out.sni.available then
 		local dup = false
 		for _, w in ipairs(out.warnings) do if w == 'sni_unavailable' then dup = true end end

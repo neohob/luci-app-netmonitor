@@ -11,6 +11,52 @@ function M.db_file(dir)
 	return (dir:gsub('/+$', '')) .. '/' .. M.DB_NAME
 end
 
+-- File size in bytes. Avoid Lua io.seek/ftell alone: OpenWrt Lua is often
+-- built as "double int32", so seek wraps past ~2GiB
+-- (e.g. 2156883968 → -2138083328) and poisons db_bytes / range_bytes.
+-- Prefer nixio (LuCI), then ls/stat text; never trust a negative seek.
+function M.file_size(path)
+	if type(path) ~= 'string' or path == '' then return 0 end
+	local ok, fs = pcall(require, 'nixio.fs')
+	if ok and fs and fs.stat then
+		local st = fs.stat(path)
+		if st and type(st.size) == 'number' and st.size >= 0 then
+			return st.size
+		end
+	end
+	local q = config.shell_quote(path)
+	local function from_cmd(cmd)
+		local p = io.popen(cmd)
+		if not p then return nil end
+		local out = p:read('*l')
+		p:close()
+		local n = out and tonumber((out:match('^%s*(%d+)') or out:match('(%d+)')))
+		if n and n >= 0 then return n end
+		return nil
+	end
+	-- BusyBox often has no `stat` applet — parse ls size field (5th).
+	local n
+	do
+		local p = io.popen('ls -ln ' .. q .. ' 2>/dev/null')
+		local line = p and p:read('*l')
+		if p then p:close() end
+		-- -rw-r--r-- 1 0 0 2156883968 Dec 1 22:12 name
+		if line then
+			n = tonumber(line:match('^%S+%s+%d+%s+%S+%s+%S+%s+(%d+)'))
+		end
+	end
+	n = n
+		or from_cmd('stat -c %s ' .. q .. ' 2>/dev/null')
+		or from_cmd('stat -f %z ' .. q .. ' 2>/dev/null')
+	if n then return n end
+	local f = io.open(path, 'rb')
+	if not f then return 0 end
+	local s = f:seek('end')
+	f:close()
+	if type(s) == 'number' and s >= 0 then return s end
+	return 0
+end
+
 function M.parse_df(text)
 	local last
 	for line in tostring(text or ''):gmatch('[^\n]+') do last = line end

@@ -239,7 +239,8 @@ return view.extend({
 	},
 
 	formatBytes: function(n) {
-		n = Number(n) || 0;
+		n = Number(n);
+		if (!isFinite(n) || n < 0) n = 0;
 		if (n < 1024) return n + ' B';
 		if (n < 1048576) return (n / 1024).toFixed(1) + ' KiB';
 		if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MiB';

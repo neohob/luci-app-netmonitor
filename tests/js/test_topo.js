@@ -97,6 +97,12 @@ const dlist = { devices: [{ mac: 'aa:bb:cc:00:00:01' }, { mac: 'aa:bb:cc:00:00:0
 check('W17i deviceListKey',
 	topo.deviceListKey(dlist, false, 60) === 'aa:bb:cc:00:00:01,aa:bb:cc:00:00:02|0|2',
 	topo.deviceListKey(dlist, false, 60));
+check('W17j formatBytes clamps negative (32-bit overflow)',
+	topo.formatBytes(-2138083328) === '0 B',
+	topo.formatBytes(-2138083328));
+check('W17k formatBytes positive',
+	topo.formatBytes(2156883968).indexOf('GB') >= 0 || topo.formatBytes(2156883968).indexOf('GiB') >= 0,
+	topo.formatBytes(2156883968));
 
 console.log('W17 ' + (fail === 0 ? 'PASS' : 'FAIL') + ' — port center / edgePath dock ±1px + F14 keys');
 console.log('js: ' + pass + ' passed, ' + fail + ' failed');

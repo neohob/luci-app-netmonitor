@@ -81,7 +81,9 @@ function flowDuration(weight) {
 }
 
 function formatBytes(n) {
-	n = Number(n) || 0;
+	n = Number(n);
+	// Guard 32-bit overflow / bad payloads (negative "bytes used").
+	if (!isFinite(n) || n < 0) n = 0;
 	var units = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
 	while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
 	return (i === 0 ? n : n.toFixed(n >= 100 ? 0 : 1)) + ' ' + units[i];

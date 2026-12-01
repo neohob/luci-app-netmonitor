@@ -24,11 +24,11 @@ H.case('W14', 'device_065 cache-bust + 往月汇总 UI + settings current-month 
 	H.ok(readme:find('当月') or readme:find('往月') or readme:find('Top.?100'), 'README mentions monthly summary')
 end)
 
-H.case('W15', 'both packages PKG_VERSION 0.6.2', function()
+H.case('W15', 'both packages PKG_VERSION 0.6.3', function()
 	local nm = H.read('./netmonitor/Makefile')
 	local luci = H.read('./luci-app-netmonitor/Makefile')
-	H.ok(nm:find('PKG_VERSION:=0%.6%.2'), 'netmonitor 0.6.2')
-	H.ok(luci:find('PKG_VERSION:=0%.6%.2'), 'luci-app-netmonitor 0.6.2')
+	H.ok(nm:find('PKG_VERSION:=0%.6%.3'), 'netmonitor 0.6.3')
+	H.ok(luci:find('PKG_VERSION:=0%.6%.3'), 'luci-app-netmonitor 0.6.3')
 end)
 
 H.case('W20', 'editable views identical to versioned menu copies (no divergent forks)', function()
@@ -43,7 +43,7 @@ H.case('W20', 'editable views identical to versioned menu copies (no divergent f
 	H.ok(not exists('./luci-app-netmonitor/htdocs/luci-static/resources/view/netmonitor/overview_054.js'),
 		'dead overview_054 removed')
 	local common = H.read('./luci-app-netmonitor/htdocs/luci-static/resources/netmonitor/common.js')
-	H.ok(common:find('%?v=0%.6%.2'), 'CSS bust 0.6.2')
+	H.ok(common:find('%?v=0%.6%.3'), 'CSS bust 0.6.3')
 end)
 
 H.case('W21', 'calendar clamp helper uses injected router today/month (F4)', function()
